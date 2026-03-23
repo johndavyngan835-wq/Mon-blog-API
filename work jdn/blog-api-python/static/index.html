@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blog API – Python</title>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:system-ui,sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh}
+    header{background:#2d3748;color:#fff;padding:0 2rem;height:60px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+    .logo{font-size:1.2rem;font-weight:700}.logo span{color:#68d391}
+    nav{display:flex;gap:.5rem}
+    .nav-btn{background:transparent;color:#aaa;border:1px solid transparent;padding:.45rem 1rem;border-radius:6px;cursor:pointer;font-size:.85rem;transition:all .2s;text-decoration:none;display:inline-flex;align-items:center;gap:.3rem}
+    .nav-btn:hover{color:#fff;border-color:#555}
+    .nav-btn.active{background:#38a169;color:#fff;border-color:#38a169}
+    main{max-width:1100px;margin:2rem auto;padding:0 1.5rem}
+    .view{display:none}.view.active{display:block}
+    .toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.5rem}
+    .toolbar h2{font-size:1.4rem;font-weight:600}
+    .filtres{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+    .filtres input{padding:.45rem .75rem;border:1px solid #ddd;border-radius:6px;font-size:.85rem;background:#fff}
+    .btn{padding:.5rem 1.1rem;border:none;border-radius:6px;cursor:pointer;font-size:.85rem;font-weight:500;transition:all .15s}
+    .btn:hover{opacity:.88;transform:translateY(-1px)}
+    .btn-primary{background:#38a169;color:#fff}
+    .btn-danger{background:#e53e3e;color:#fff}
+    .btn-ghost{background:#fff;color:#555;border:1px solid #ddd}
+    .btn-sm{padding:.3rem .75rem;font-size:.78rem}
+    .grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:1.25rem}
+    .carte{background:#fff;border-radius:12px;padding:1.4rem;box-shadow:0 2px 8px rgba(0,0,0,.07);border:1px solid #eee;transition:box-shadow .2s,transform .2s}
+    .carte:hover{box-shadow:0 6px 20px rgba(0,0,0,.12);transform:translateY(-2px)}
+    .meta{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}
+    .meta span{font-size:.75rem;color:#888;background:#f5f5f5;padding:.2rem .55rem;border-radius:20px}
+    .carte h3{font-size:1rem;font-weight:600;margin-bottom:.5rem}
+    .carte p{font-size:.85rem;color:#666;line-height:1.6;margin-bottom:.8rem}
+    .etiquettes{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.8rem}
+    .etiq{background:#c6f6d5;color:#276749;font-size:.72rem;padding:.18rem .55rem;border-radius:4px}
+    .actions-carte{display:flex;gap:.5rem;padding-top:.8rem;border-top:1px solid #f0f0f0}
+    .vide,.chargement{grid-column:1/-1;text-align:center;padding:3rem 1rem;color:#999;font-size:.95rem}
+    .form-card{background:#fff;border-radius:12px;padding:2rem;box-shadow:0 2px 8px rgba(0,0,0,.07);max-width:700px}
+    .form-group{margin-bottom:1.2rem}
+    .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.2rem}
+    label{display:block;font-size:.82rem;font-weight:600;color:#444;margin-bottom:.4rem}
+    .req{color:#e53e3e}
+    input[type=text],input[type=date],textarea{width:100%;padding:.6rem .85rem;border:1px solid #ddd;border-radius:7px;font-size:.9rem;font-family:inherit;transition:border .2s;background:#fafafa}
+    input:focus,textarea:focus{outline:none;border-color:#38a169;background:#fff}
+    textarea{resize:vertical;min-height:150px;line-height:1.6}
+    .form-actions{display:flex;gap:.75rem;margin-top:1.5rem}
+    .retour{margin-bottom:1rem;font-size:.9rem}
+    .retour a{color:#38a169;cursor:pointer;text-decoration:none}
+    .feedback{margin-top:1rem;padding:.75rem 1rem;border-radius:7px;font-size:.88rem;font-weight:500}
+    .feedback.ok{background:#c6f6d5;color:#276749;border:1px solid #9ae6b4}
+    .feedback.erreur{background:#fed7d7;color:#9b2c2c;border:1px solid #fc8181}
+    .feedback.cache{display:none}
+    .barre-recherche{background:#fff;border-radius:12px;padding:1.25rem;box-shadow:0 2px 8px rgba(0,0,0,.07);display:flex;gap:.75rem;margin-bottom:1.5rem}
+    .barre-recherche input{flex:1;padding:.6rem .85rem;border:1px solid #ddd;border-radius:7px;font-size:.9rem}
+    .modal{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:1rem}
+    .modal.cache{display:none}
+    .fond-modal{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+    .contenu-modal{position:relative;background:#fff;border-radius:14px;padding:2rem;width:100%;max-width:650px;max-height:85vh;overflow-y:auto;z-index:1;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+    .fermer-modal{position:absolute;top:1rem;right:1rem;background:#f5f5f5;border:none;width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:1.1rem}
+    .fermer-modal:hover{background:#e53e3e;color:#fff}
+    .modal-titre{font-size:1.4rem;font-weight:700;margin:1rem 0 .5rem}
+    .modal-contenu{font-size:.92rem;color:#444;line-height:1.8;white-space:pre-wrap;margin-top:.75rem}
+    .modal-actions{display:flex;gap:.75rem;margin-top:1.5rem;padding-top:1rem;border-top:1px solid #eee}
+    #toast{position:fixed;bottom:1.5rem;right:1.5rem;padding:.85rem 1.5rem;border-radius:10px;font-size:.88rem;font-weight:500;z-index:2000;transform:translateY(80px);opacity:0;transition:all .3s;max-width:320px}
+    #toast.visible{transform:translateY(0);opacity:1}
+    #toast.ok{background:#38a169;color:#fff}
+    #toast.erreur{background:#e53e3e;color:#fff}
+    @media(max-width:600px){.form-row{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Blog API <span>Python</span></div>
+  <nav>
+    <button class="nav-btn active" data-vue="liste">📋 Billets</button>
+    <button class="nav-btn" data-vue="creer">✏️ Créer</button>
+    <button class="nav-btn" data-vue="recherche">🔍 Recherche</button>
+    <a href="/api/docs" target="_blank" class="nav-btn">📚 Swagger</a>
+  </nav>
+</header>
+
+<main>
+
+  <!-- ── VUE LISTE ── -->
+  <section id="vue-liste" class="view active">
+    <div class="toolbar">
+      <h2 id="titre-liste">Tous les billets</h2>
+      <div class="filtres">
+        <input type="text"  id="f-cat"  placeholder="Catégorie…"/>
+        <input type="text"  id="f-aut"  placeholder="Auteur…"/>
+        <input type="date"  id="f-dat"/>
+        <button class="btn btn-primary btn-sm" onclick="filtrer()">Filtrer</button>
+        <button class="btn btn-ghost   btn-sm" onclick="reinitFiltres()">✕ Reset</button>
+      </div>
+    </div>
+    <div id="grille-billets" class="grille"><div class="chargement">Chargement…</div></div>
+  </section>
+
+  <!-- ── VUE CRÉER / MODIFIER ── -->
+  <section id="vue-creer" class="view">
+    <h2 id="titre-formulaire" style="margin-bottom:1.5rem">Créer un billet</h2>
+    <div class="form-card">
+      <input type="hidden" id="edit-id"/>
+      <div class="form-group">
+        <label>Titre <span class="req">*</span></label>
+        <input type="text" id="f-titre" placeholder="Titre du billet"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group" style="margin-bottom:0">
+          <label>Auteur <span class="req">*</span> <span id="hint-auteur" style="font-weight:400;color:#aaa;font-size:.78rem"></span></label>
+          <input type="text" id="f-auteur" placeholder="Nom de l'auteur"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Catégorie</label>
+          <input type="text" id="f-categorie" placeholder="Tech, Sport, Science…"/>
+        </div>
+      </div>
+      <div class="form-group" style="margin-top:1.2rem">
+        <label>Étiquettes <span style="font-weight:400;color:#aaa">(séparées par des virgules)</span></label>
+        <input type="text" id="f-etiquettes" placeholder="python, flask, api"/>
+      </div>
+      <div class="form-group">
+        <label>Contenu <span class="req">*</span></label>
+        <textarea id="f-contenu" rows="10" placeholder="Rédigez votre billet ici…"></textarea>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="btn-soumettre" onclick="soumettre()">✅ Publier le billet</button>
+        <button class="btn btn-ghost"   onclick="annuler()">Annuler</button>
+      </div>
+      <div id="feedback-form" class="feedback cache"></div>
+    </div>
+  </section>
+
+  <!-- ── VUE RECHERCHE ── -->
+  <section id="vue-recherche" class="view">
+    <h2 style="margin-bottom:1.5rem">Rechercher un billet</h2>
+    <div class="barre-recherche">
+      <input type="text" id="input-recherche" placeholder="Mot-clé dans le titre ou le contenu…" onkeydown="if(event.key==='Enter') lancerRecherche()"/>
+      <button class="btn btn-primary" onclick="lancerRecherche()">🔍 Rechercher</button>
+    </div>
+    <div id="resultats-recherche" class="grille"></div>
+  </section>
+
+</main>
+
+<!-- MODAL DÉTAIL -->
+<div id="modal" class="modal cache">
+  <div class="fond-modal" onclick="fermerModal()"></div>
+  <div class="contenu-modal">
+    <button class="fermer-modal" onclick="fermerModal()">✕</button>
+    <div id="corps-modal"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const API = '/api/billets';
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+function toast(msg, ok) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'visible ' + (ok ? 'ok' : 'erreur');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => { t.className = ''; }, 3000);
+}
+
+// ── Échappement HTML ──────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── Format date ───────────────────────────────────────────────────────────────
+function fmtDate(d) {
+  if (!d) return '—';
+  try { return new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'}); }
+  catch(e){ return d; }
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+document.querySelectorAll('.nav-btn[data-vue]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    aller(btn.dataset.vue);
+    if (btn.dataset.vue === 'liste') chargerBillets();
+  });
+});
+
+function aller(vue) {
+  document.querySelectorAll('.nav-btn[data-vue]').forEach(b => b.classList.toggle('active', b.dataset.vue === vue));
+  document.querySelectorAll('.view').forEach(s => s.classList.toggle('active', s.id === 'vue-' + vue));
+}
+
+// ── Requête API ───────────────────────────────────────────────────────────────
+async function api(url, opts) {
+  try {
+    const r = await fetch(url, Object.assign({headers:{'Content-Type':'application/json'}}, opts||{}));
+    const d = await r.json();
+    return {ok: r.ok, code: r.status, d};
+  } catch(e) {
+    return {ok: false, code: 0, d: {message: 'Serveur inaccessible : ' + e.message}};
+  }
+}
+
+// ── Rendu d'une carte ─────────────────────────────────────────────────────────
+function carte(b) {
+  const ext = esc(b.contenu||'').substring(0,200) + (b.contenu&&b.contenu.length>200?'…':'');
+  const etiq = (b.etiquettes||[]).map(e=>'<span class="etiq">'+esc(e)+'</span>').join('');
+  return `<div class="carte">
+    <div class="meta">
+      <span>👤 ${esc(b.auteur)}</span>
+      <span>📅 ${fmtDate(b.date_creation)}</span>
+      <span>🗂 ${esc(b.categorie||'Général')}</span>
+      <span style="margin-left:auto">#${b.id}</span>
+    </div>
+    <h3>${esc(b.titre)}</h3>
+    <p>${ext}</p>
+    ${etiq?'<div class="etiquettes">'+etiq+'</div>':''}
+    <div class="actions-carte">
+      <button class="btn btn-ghost btn-sm" onclick="voirBillet(${b.id})">👁 Voir</button>
+      <button class="btn btn-ghost btn-sm" onclick="modifierBillet(${b.id})">✏️ Modifier</button>
+      <button class="btn btn-danger btn-sm" onclick="supprimerBillet(${b.id},'${esc(b.titre)}')">🗑</button>
+    </div>
+  </div>`;
+}
+
+// ── Charger la liste ──────────────────────────────────────────────────────────
+async function chargerBillets(params) {
+  const g = document.getElementById('grille-billets');
+  g.innerHTML = '<div class="chargement">⏳ Chargement…</div>';
+  let url = API;
+  const p = [];
+  if (params&&params.categorie) p.push('categorie='+encodeURIComponent(params.categorie));
+  if (params&&params.auteur)    p.push('auteur='+encodeURIComponent(params.auteur));
+  if (params&&params.date)      p.push('date='+encodeURIComponent(params.date));
+  if (p.length) url += '?' + p.join('&');
+  const {ok,d} = await api(url);
+  if (!ok) { g.innerHTML = `<div class="vide">❌ ${esc(d.message)}</div>`; return; }
+  const billets = d.donnees || [];
+  document.getElementById('titre-liste').textContent = 'Billets (' + billets.length + ')';
+  g.innerHTML = billets.length ? billets.map(carte).join('') : '<div class="vide">📭 Aucun billet.</div>';
+}
+
+function filtrer() {
+  chargerBillets({
+    categorie: document.getElementById('f-cat').value.trim(),
+    auteur:    document.getElementById('f-aut').value.trim(),
+    date:      document.getElementById('f-dat').value,
+  });
+}
+function reinitFiltres() {
+  document.getElementById('f-cat').value = '';
+  document.getElementById('f-aut').value = '';
+  document.getElementById('f-dat').value = '';
+  chargerBillets();
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function fermerModal() { document.getElementById('modal').classList.add('cache'); }
+
+async function voirBillet(id) {
+  const {ok,d} = await api(API+'/'+id);
+  if (!ok) { toast('Erreur : '+d.message, false); return; }
+  const b = d.donnees;
+  const etiq = (b.etiquettes||[]).map(e=>'<span class="etiq">'+esc(e)+'</span>').join('');
+  document.getElementById('corps-modal').innerHTML = `
+    <div class="meta">${['👤 '+esc(b.auteur),'📅 '+fmtDate(b.date_creation),'🗂 '+esc(b.categorie||'Général'),'#'+b.id].map(x=>'<span>'+x+'</span>').join('')}</div>
+    <div class="modal-titre">${esc(b.titre)}</div>
+    ${etiq?'<div class="etiquettes" style="margin-bottom:.75rem">'+etiq+'</div>':''}
+    <div class="modal-contenu">${esc(b.contenu)}</div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost btn-sm" onclick="fermerModal();modifierBillet(${b.id})">✏️ Modifier</button>
+      <button class="btn btn-danger btn-sm" onclick="fermerModal();supprimerBillet(${b.id},'${esc(b.titre)}')">🗑 Supprimer</button>
+    </div>`;
+  document.getElementById('modal').classList.remove('cache');
+}
+
+// ── Formulaire ────────────────────────────────────────────────────────────────
+function reinitFormulaire() {
+  document.getElementById('edit-id').value        = '';
+  document.getElementById('f-titre').value        = '';
+  document.getElementById('f-auteur').value       = '';
+  document.getElementById('f-auteur').disabled    = false;
+  document.getElementById('hint-auteur').textContent = '';
+  document.getElementById('f-categorie').value    = '';
+  document.getElementById('f-etiquettes').value   = '';
+  document.getElementById('f-contenu').value      = '';
+  document.getElementById('titre-formulaire').textContent = 'Créer un billet';
+  document.getElementById('btn-soumettre').textContent    = '✅ Publier le billet';
+  const fb = document.getElementById('feedback-form');
+  fb.className = 'feedback cache'; fb.textContent = '';
+}
+
+async function modifierBillet(id) {
+  const {ok,d} = await api(API+'/'+id);
+  if (!ok) { toast('Erreur : '+d.message, false); return; }
+  const b = d.donnees;
+  reinitFormulaire();
+  document.getElementById('edit-id').value        = b.id;
+  document.getElementById('f-titre').value        = b.titre||'';
+  document.getElementById('f-auteur').value       = b.auteur||'';
+  document.getElementById('f-auteur').disabled    = true;
+  document.getElementById('hint-auteur').textContent = '(non modifiable)';
+  document.getElementById('f-categorie').value    = b.categorie||'';
+  document.getElementById('f-etiquettes').value   = (b.etiquettes||[]).join(', ');
+  document.getElementById('f-contenu').value      = b.contenu||'';
+  document.getElementById('titre-formulaire').textContent = '✏️ Modifier le billet #'+b.id;
+  document.getElementById('btn-soumettre').textContent    = '💾 Enregistrer';
+  aller('creer');
+}
+
+function annuler() { reinitFormulaire(); aller('liste'); chargerBillets(); }
+
+async function soumettre() {
+  const id        = document.getElementById('edit-id').value;
+  const titre     = document.getElementById('f-titre').value.trim();
+  const auteur    = document.getElementById('f-auteur').value.trim();
+  const categorie = document.getElementById('f-categorie').value.trim() || 'Général';
+  const contenu   = document.getElementById('f-contenu').value.trim();
+  const etiqRaw   = document.getElementById('f-etiquettes').value;
+  const etiquettes = etiqRaw.split(',').map(t=>t.trim()).filter(Boolean);
+  const fb = document.getElementById('feedback-form');
+
+  if (!titre)          { fb.className='feedback erreur'; fb.textContent='Le titre est obligatoire.'; return; }
+  if (!id && !auteur)  { fb.className='feedback erreur'; fb.textContent="L'auteur est obligatoire."; return; }
+  if (!contenu)        { fb.className='feedback erreur'; fb.textContent='Le contenu est obligatoire.'; return; }
+  fb.className = 'feedback cache';
+
+  const estModif = Boolean(id);
+  const payload  = estModif
+    ? {titre, contenu, categorie, etiquettes}
+    : {titre, auteur, contenu, categorie, etiquettes};
+  const {ok,d} = await api(estModif ? API+'/'+id : API, {method: estModif?'PUT':'POST', body: JSON.stringify(payload)});
+
+  if (ok) {
+    fb.className='feedback ok'; fb.textContent=d.message||'Succès !';
+    toast(d.message||'Succès !', true);
+    setTimeout(()=>{ reinitFormulaire(); aller('liste'); chargerBillets(); }, 1200);
+  } else {
+    fb.className='feedback erreur'; fb.textContent=d.message||'Une erreur est survenue.';
+    toast(d.message||'Erreur.', false);
+  }
+}
+
+// ── Suppression ───────────────────────────────────────────────────────────────
+async function supprimerBillet(id, titre) {
+  if (!confirm('Supprimer "'+titre+'" ?\nCette action est irréversible.')) return;
+  const {ok,d} = await api(API+'/'+id, {method:'DELETE'});
+  if (ok) { toast(d.message||'Supprimé.', true); chargerBillets(); }
+  else    toast('Erreur : '+d.message, false);
+}
+
+// ── Recherche ─────────────────────────────────────────────────────────────────
+async function lancerRecherche() {
+  const q = document.getElementById('input-recherche').value.trim();
+  const g = document.getElementById('resultats-recherche');
+  if (!q) { g.innerHTML=''; return; }
+  g.innerHTML = '<div class="chargement">🔍 Recherche…</div>';
+  const {ok,d} = await api(API+'/recherche?query='+encodeURIComponent(q));
+  if (!ok) { g.innerHTML='<div class="vide">❌ '+esc(d.message)+'</div>'; return; }
+  const billets = d.donnees||[];
+  g.innerHTML = billets.length ? billets.map(carte).join('') : '<div class="vide">🔍 Aucun résultat pour "'+esc(q)+'".</div>';
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+chargerBillets();
+</script>
+</body>
+</html>
